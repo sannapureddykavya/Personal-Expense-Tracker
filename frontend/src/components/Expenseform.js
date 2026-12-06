@@ -16,6 +16,7 @@ function Expenseform({
     const [category, setCategory] = useState('');
     const [date, setDate] = useState('');
     const [description, setDescription] = useState('');
+    const [amountError, setAmountError] = useState('');
     const [isSubmitting, setIsSubmitting] = useState(false);
 
     useEffect(() => {
@@ -31,6 +32,7 @@ function Expenseform({
             setCategory('');
             setDate('');
             setDescription('');
+            setAmountError('');
         }
     }, [editingExpense]);
 
@@ -46,7 +48,8 @@ function Expenseform({
         if (isSubmitting) {
             return;
         }
-        if (Number(amount) <= 0) {
+        if (!Number.isFinite(Number(amount)) || Number(amount) <= 0) {
+            setAmountError("Amount should be greater than zero.");
             onNotify?.("Please enter an amount greater than zero.", "error");
             return;
         }
@@ -62,9 +65,23 @@ function Expenseform({
             return;
         }
 
+        const normalizedTitle = title.trim().toLowerCase();
+        const isDuplicate = expenses.some(
+            (item) =>
+                (!editingExpense || String(item.id) !== String(editingExpense.id)) &&
+                (item.title || '').trim().toLowerCase() === normalizedTitle &&
+                Number(item.amount) === Number(amount) &&
+                (item.category || '') === category &&
+                (item.date || '') === date
+        );
+        if (isDuplicate) {
+            onNotify?.("Duplicate expense is not allowed.", "error");
+            return;
+        }
+
         const updatedExpense = {
             ...(editingExpense ? { id: editingExpense.id } : {}),
-            title: title,
+            title: title.trim(),
             amount: Number(amount),
             category: category,
             date: date,
@@ -84,6 +101,7 @@ function Expenseform({
             setCategory('');
             setDate('');
             setDescription('');
+            setAmountError('');
         } finally {
             setIsSubmitting(false);
         }
@@ -142,11 +160,44 @@ function Expenseform({
                     type="number"
                     placeholder="Amount"
                     value={amount}
-                    onChange={(e) => setAmount(e.target.value)}
+                    onKeyDown={(e) => {
+                        if (e.key === '-') {
+                            e.preventDefault();
+                            setAmountError("Amount should be greater than zero.");
+                            return;
+                        }
+                        if (['+', 'e', 'E'].includes(e.key)) {
+                            e.preventDefault();
+                        }
+                    }}
+                    onChange={(e) => {
+                        const value = e.target.value;
+                        if (value === '') {
+                            setAmountError('');
+                            setAmount('');
+                            return;
+                        }
+                        if (Number(value) < 0) {
+                            setAmountError("Amount should be greater than zero.");
+                            return;
+                        }
+                        if (Number(value) <= 0) {
+                            setAmountError("Amount should be greater than zero.");
+                        } else {
+                            setAmountError('');
+                        }
+                        setAmount(value);
+                    }}
                     min="0.01"
                     step="0.01"
                     required
                 />
+
+                {amountError && (
+                    <div className="budget-warning" role="alert">
+                        ⚠️ {amountError}
+                    </div>
+                )}
 
                 <select
                     value={category}

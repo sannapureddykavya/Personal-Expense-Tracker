@@ -70,7 +70,12 @@ function App() {
   async function addExpense(newExpense) {
     try {
       const savedExpense = await saveExpense(newExpense);
-      setExpenses(prev => [...prev, savedExpense]);
+      setExpenses(prev => {
+        const exists = prev.some(item => String(item.id) === String(savedExpense.id));
+        return exists
+          ? prev.map(item => (String(item.id) === String(savedExpense.id) ? savedExpense : item))
+          : [...prev, savedExpense];
+      });
       setSyncStatus('synced');
       showToast("Expense added successfully.", "success");
     } catch (error) {
@@ -124,13 +129,22 @@ function App() {
         id: savedExpense?.id ?? updatedExpense.id
       };
 
-      setExpenses(prev =>
-        prev.map(item =>
-          item.id === updatedExpense.id
+      setExpenses(prev => {
+        const updated = prev.map(item =>
+          String(item.id) === String(updatedExpense.id)
             ? mergedExpense
             : item
-        )
-      );
+        );
+        const seen = new Set();
+        return updated.filter(item => {
+          const key = String(item.id);
+          if (seen.has(key)) {
+            return false;
+          }
+          seen.add(key);
+          return true;
+        });
+      });
 
       setEditingExpense(null);
       setSyncStatus('synced');
