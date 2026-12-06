@@ -1,0 +1,17 @@
+# React
+frontend/node_modules/
+frontend/build/
+
+# Java / Maven
+backend/expense-tracker/target/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# IDE and OS
+.vscode/
+.idea/
+.DS_Store
+Thumbs.db
